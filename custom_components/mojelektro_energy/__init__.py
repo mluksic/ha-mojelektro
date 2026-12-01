@@ -1,19 +1,39 @@
 """The Moj elektro Energy integration.
 
-Home Assistant calls async_setup_entry once per config entry (one entry per
-usage point) when HA starts or when the user finishes the config flow.
+Home Assistant calls async_setup once when the integration loads, then
+async_setup_entry once per config entry (one entry per usage point) when HA
+starts or when the user finishes the config flow.
 """
 
 from __future__ import annotations
 
 from homeassistant.const import CONF_API_TOKEN, Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.typing import ConfigType
 
 from .api import MojElektroClient
+from .card import async_register_card
+from .const import DOMAIN
 from .coordinator import MojElektroConfigEntry, MojElektroCoordinator
+from .websocket import async_register_commands
 
 PLATFORMS: list[Platform] = [Platform.SENSOR]
+
+# Set up through the UI only; tells HA (and hassfest) there is no YAML config.
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Set up things shared by all entries, once per HA start.
+
+    async_setup_entry runs once per usage point, so the dashboard card is
+    registered here instead.
+    """
+    async_register_commands(hass)
+    await async_register_card(hass)
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: MojElektroConfigEntry) -> bool:

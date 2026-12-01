@@ -126,6 +126,11 @@ class MojElektroCoordinator(DataUpdateCoordinator[MojElektroData]):
 
         self.async_add_listener(_keep_polling)
 
+    @property
+    def time_zone(self) -> tzinfo:
+        """Return Slovenian time, which the API and the tariff tables use."""
+        return self._tz
+
     async def _async_setup(self) -> None:
         """Run once before the first refresh."""
         # Creating a ZoneInfo reads a file. dt_util's async helper does that

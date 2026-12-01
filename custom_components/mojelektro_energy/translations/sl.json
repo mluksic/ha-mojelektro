@@ -49,6 +49,46 @@
       },
       "data_until": {
         "name": "Podatki na voljo do"
+      },
+      "time_block": {
+        "name": "Trenutni časovni blok",
+        "state": {
+          "1": "Blok 1",
+          "2": "Blok 2",
+          "3": "Blok 3",
+          "4": "Blok 4",
+          "5": "Blok 5"
+        },
+        "state_attributes": {
+          "season": {
+            "name": "Sezona",
+            "state": {
+              "high": "Višja sezona",
+              "low": "Nižja sezona"
+            }
+          },
+          "day_type": {
+            "name": "Vrsta dneva",
+            "state": {
+              "workday": "Delovni dan",
+              "work_free": "Dela prost dan"
+            }
+          },
+          "schedule_today": {
+            "name": "Današnji razpored"
+          }
+        }
+      },
+      "next_time_block_change": {
+        "name": "Naslednja menjava bloka",
+        "state_attributes": {
+          "next_block": {
+            "name": "Naslednji blok"
+          }
+        }
+      },
+      "current_agreed_power": {
+        "name": "Trenutna dogovorjena moč"
       }
     }
   }

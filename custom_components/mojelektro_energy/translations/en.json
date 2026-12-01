@@ -49,6 +49,46 @@
       },
       "data_until": {
         "name": "Data available until"
+      },
+      "time_block": {
+        "name": "Current time block",
+        "state": {
+          "1": "Block 1",
+          "2": "Block 2",
+          "3": "Block 3",
+          "4": "Block 4",
+          "5": "Block 5"
+        },
+        "state_attributes": {
+          "season": {
+            "name": "Season",
+            "state": {
+              "high": "High season",
+              "low": "Low season"
+            }
+          },
+          "day_type": {
+            "name": "Day type",
+            "state": {
+              "workday": "Working day",
+              "work_free": "Weekend or holiday"
+            }
+          },
+          "schedule_today": {
+            "name": "Schedule today"
+          }
+        }
+      },
+      "next_time_block_change": {
+        "name": "Next time block change",
+        "state_attributes": {
+          "next_block": {
+            "name": "Next block"
+          }
+        }
+      },
+      "current_agreed_power": {
+        "name": "Current agreed power"
       }
     }
   }

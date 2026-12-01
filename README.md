@@ -8,6 +8,8 @@ portal of the Slovenian distribution network operators, into Home Assistant:
 - **Agreed power** (dogovorjena moč) for each of the five network-tariff time
   blocks, as valid today.
 - **Last day** consumption, export and peak 15-minute power.
+- **Current time block** (1–5), when it changes next, and the agreed power
+  that applies right now.
 
 Everything runs locally in your Home Assistant. Your API token is sent only to
 the official Moj elektro API (`api.informatika.si`).
@@ -80,17 +82,50 @@ solar, add *energy export* under return to grid.
 | Last day energy import / export | Total for the last complete day (kWh); attribute `date` |
 | Last day peak power | Highest 15-minute average power that day (kW) |
 | Data available until | End of the newest reading (diagnostic) |
+| Current time block | Network tariff block 1–5 now; attributes `season`, `day_type`, `schedule_today` |
+| Next time block change | When the block changes next; attribute `next_block` |
+| Current agreed power | Agreed power of the current block (kW), e.g. to limit charging below it |
 
 The energy sensors deliberately have no `state_class`, so Home Assistant does
 not build a second, wrongly-timed statistic from them. Use the external
 statistics for the Energy dashboard.
+
+## Time blocks
+
+Network charges use five time blocks that depend on the season (high:
+November–February, low: March–October), on the day (working day, or
+Saturday, Sunday and work-free holidays) and on the hour. The time block
+sensors are computed locally from the official schedule, so they keep
+working when the API is down. The schedule changes on 1 January 2027
+(Uradni list RS 76/25): block 1 moves to 06–12 and 17–20 on working days,
+and the low season no longer uses block 2. Both schedules are built in.
+
+### Dashboard card
+
+The integration includes a card for the time blocks. No separate install is
+needed: edit a dashboard, select **Add card** and search for **Moj elektro
+time blocks**.
+
+- The current block, when it changes, and the agreed power that applies now.
+- Today's blocks as a 24-hour bar. Tap or hover a block for its hours and
+  agreed power; use ‹ › to look at other days, e.g. how 1 January 2027 changes.
+- A week overview; tap a day to open it.
+- Optional live power (e.g. from a P1 meter reader) against the current
+  agreed power, turning orange from 80 % and red above it.
+- Tap the block, a value or a chip to open the sensor's history.
+
+```yaml
+type: custom:mojelektro-time-block-card
+entity: sensor.moj_elektro_3_123456_current_time_block
+power_entity: sensor.p1_meter_power  # optional
+title: Time blocks                   # optional
+```
 
 ## Limitations
 
 - No real-time data: the API delivers the previous day, usually by 06:00–11:00.
   For live power, read the meter's P1 port with a separate device.
 - The API returns at most 35 days per request and 2 years of history.
-- The current time block (which block applies right now) is not calculated yet.
 
 ## Development
 
