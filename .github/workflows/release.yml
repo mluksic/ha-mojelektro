@@ -1,24 +1,31 @@
 name: Release
 
-# HACS offers users the GitHub releases of a repository. Publishing a release
-# named like v0.2.0 triggers this check that manifest.json says the same.
+# HACS offers users the GitHub releases of a repository. Pushing a tag like
+# v0.2.0 runs this workflow: it checks that manifest.json has the same version
+# and then publishes the GitHub release, with notes generated from the commits.
+#
+#   git tag -a v0.2.0 -m "v0.2.0" && git push origin v0.2.0
 on:
-  release:
-    types: [published]
+  push:
+    tags: ["v*"]
 
 permissions:
-  contents: read
+  contents: write # needed to create the release
 
 jobs:
-  check-version:
+  release:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: manifest.json version matches the release tag
+      - name: manifest.json version matches the tag
         run: |
           tag="${GITHUB_REF_NAME#v}"
           manifest=$(jq -r .version custom_components/mojelektro_energy/manifest.json)
           if [ "$tag" != "$manifest" ]; then
-            echo "::error::Release tag $GITHUB_REF_NAME but manifest.json version is $manifest"
+            echo "::error::Tag $GITHUB_REF_NAME but manifest.json version is $manifest"
             exit 1
           fi
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes --title "$GITHUB_REF_NAME"

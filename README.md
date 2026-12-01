@@ -104,9 +104,11 @@ replaced and consumption values made synthetic.
 
 ## Releasing
 
-1. Bump `version` in `custom_components/mojelektro_energy/manifest.json`.
-2. Commit, then publish a GitHub release with tag `v<version>`.
-3. HACS users see the update; the release workflow checks the versions match.
+1. Bump `version` in `custom_components/mojelektro_energy/manifest.json` and
+   commit.
+2. Tag and push: `git tag -a v<version> -m "v<version>" && git push origin v<version>`.
+3. The release workflow checks that the tag matches the manifest and publishes
+   the GitHub release. HACS users then see the update.
 
 ## License
 
