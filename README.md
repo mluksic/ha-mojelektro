@@ -33,7 +33,20 @@ update re-reads the last seven days and overwrites those hours.
 
 ## Installation
 
-### HACS (recommended)
+[![Open your Home Assistant instance and open this repository.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=mluksic&repository=ha-mojelektro&category=integration)
+
+The button opens the repository in your Home Assistant (the Marketplace on
+2026.11 or newer, HACS on older versions). Select **Install** there. Or do it
+by hand:
+
+### Marketplace (Home Assistant 2026.11 or newer, recommended)
+
+1. Go to **Settings → Marketplace**, select **Add from link** and enter
+   `https://github.com/mluksic/ha-mojelektro`.
+2. Open the repository, select **Install**, and restart Home Assistant if
+   asked.
+
+### HACS (Home Assistant 2026.10)
 
 1. In HACS, open the menu → **Custom repositories**, add
    `https://github.com/mluksic/ha-mojelektro` with type **Integration**.
@@ -51,7 +64,9 @@ of your Home Assistant configuration and restart.
 2. Note your usage point ID (EIMM), e.g. `3-123456`, from
    **Usage points / metering points**.
 3. In Home Assistant: **Settings → Devices & services → Add integration →
-   Moj elektro Energy**, and enter both.
+   Moj elektro Energy**, and enter both. Or use this button:
+
+   [![Open your Home Assistant instance and start setting up Moj elektro Energy.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=mojelektro_energy)
 
 To add the data to the Energy dashboard: **Settings → Dashboards → Energy →
 Add consumption**, pick *Moj elektro 3-123456 energy import*. If you have
