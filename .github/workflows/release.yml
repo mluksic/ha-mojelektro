@@ -1,0 +1,24 @@
+name: Release
+
+# HACS offers users the GitHub releases of a repository. Publishing a release
+# named like v0.2.0 triggers this check that manifest.json says the same.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  check-version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: manifest.json version matches the release tag
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          manifest=$(jq -r .version custom_components/mojelektro_energy/manifest.json)
+          if [ "$tag" != "$manifest" ]; then
+            echo "::error::Release tag $GITHUB_REF_NAME but manifest.json version is $manifest"
+            exit 1
+          fi

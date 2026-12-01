@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Run lint and tests. Extra arguments go to pytest, e.g.:
+#   scripts/test -k reauth
+#   scripts/test tests/test_energy.py -x
+#
+# Inside a Python 3.14 environment with the requirements installed (dev
+# container, CI) it runs directly. Otherwise it runs in the Docker image from
+# Dockerfile.dev, so nothing needs installing on your machine. The image is
+# (re)built automatically; the first build takes a few minutes.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+if command -v pytest >/dev/null 2>&1 && python3 -c 'import sys; sys.exit(sys.version_info < (3, 14))'; then
+  ruff check .
+  exec pytest "$@"
+fi
+
+docker build --quiet -f Dockerfile.dev -t ha-mojelektro-env . >/dev/null
+exec docker run --rm -t -v "${PWD}:/repo" -w /repo ha-mojelektro-env \
+  bash -c 'ruff check . && pytest -p no:cacheprovider "$@"' bash "$@"

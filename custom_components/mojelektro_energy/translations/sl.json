@@ -1,0 +1,55 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Povezava z Moj elektro",
+        "description": "API žeton ustvarite na mojelektro.si pod Moj profil (izberite neomejeno veljavnost). Identifikator merilnega mesta (EIMM) najdete pod Merilna mesta / merilne točke.",
+        "data": {
+          "usage_point": "Identifikator merilnega mesta (EIMM)",
+          "api_token": "API žeton"
+        },
+        "data_description": {
+          "usage_point": "Na primer 3-123456.",
+          "api_token": "Pošlje se samo API-ju Moj elektro."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Žeton Moj elektro je potekel",
+        "description": "API žeton za merilno mesto {usage_point} ne deluje več. Na mojelektro.si ustvarite nov žeton in ga prilepite sem.",
+        "data": {
+          "api_token": "API žeton"
+        }
+      }
+    },
+    "error": {
+      "invalid_usage_point": "Identifikator merilnega mesta mora biti oblike 3-123456.",
+      "invalid_auth": "API žeton je bil zavrnjen. Preverite, ali je kopiran v celoti in ni potekel.",
+      "access_denied": "Žeton je veljaven, vendar nima dostopa do tega merilnega mesta.",
+      "cannot_connect": "API Moj elektro ni dosegljiv. Poskusite znova pozneje.",
+      "unknown": "Nepričakovana napaka. Podrobnosti so v dnevniku Home Assistanta."
+    },
+    "abort": {
+      "already_configured": "To merilno mesto je že nastavljeno.",
+      "reauth_successful": "Žeton je posodobljen."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "agreed_power_block": {
+        "name": "Dogovorjena moč blok {block}"
+      },
+      "last_day_energy_import": {
+        "name": "Prejeta energija zadnji dan"
+      },
+      "last_day_energy_export": {
+        "name": "Oddana energija zadnji dan"
+      },
+      "last_day_peak_power": {
+        "name": "Najvišja moč zadnji dan"
+      },
+      "data_until": {
+        "name": "Podatki na voljo do"
+      }
+    }
+  }
+}

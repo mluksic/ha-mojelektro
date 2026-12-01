@@ -1,0 +1,129 @@
+{
+  "dobavitelj": {
+    "datumDo": "9999-12-31",
+    "datumOd": "1998-12-15",
+    "eic": "28XELEKTROLJ058W",
+    "naziv": "Elektro energija d.o.o.",
+    "oznaka": 6003
+  },
+  "dogovorjeneMoci": [
+    {
+      "casovniBlok1": "3.8",
+      "casovniBlok2": "3.8",
+      "casovniBlok3": "4.6",
+      "casovniBlok4": "4.6",
+      "casovniBlok5": "4.6",
+      "datumDo": "2024-12-31T00:00:00Z",
+      "datumOd": "2024-01-01T00:00:00Z",
+      "datumVnosa": "2023-06-05",
+      "minimalnaMoc": "3.8",
+      "nacinDolocitve": "DISTRIBUTER",
+      "novUporabnik": false,
+      "oznakaIzracuna": "M1",
+      "prikljucnaMoc": "14.0",
+      "veljavnost": true
+    },
+    {
+      "casovniBlok1": "3.8",
+      "casovniBlok2": "5.2",
+      "casovniBlok3": "5.2",
+      "casovniBlok4": "5.2",
+      "casovniBlok5": "5.2",
+      "datumDo": "2025-12-31T00:00:00Z",
+      "datumOd": "2025-01-01T00:00:00Z",
+      "datumVnosa": "2024-06-21",
+      "minimalnaMoc": "3.8",
+      "nacinDolocitve": "DISTRIBUTER",
+      "novUporabnik": false,
+      "oznakaIzracuna": "M1",
+      "prikljucnaMoc": "14.0",
+      "veljavnost": true
+    },
+    {
+      "casovniBlok1": "3.8",
+      "casovniBlok2": "3.8",
+      "casovniBlok3": "4.0",
+      "casovniBlok4": "4.0",
+      "casovniBlok5": "4.0",
+      "datumDo": "2026-12-31T00:00:00Z",
+      "datumOd": "2026-01-01T00:00:00Z",
+      "datumVnosa": "2025-06-19",
+      "minimalnaMoc": "3.8",
+      "nacinDolocitve": "DISTRIBUTER",
+      "novUporabnik": false,
+      "oznakaIzracuna": "M1",
+      "prikljucnaMoc": "14.0",
+      "veljavnost": false
+    },
+    {
+      "casovniBlok1": "2.8",
+      "casovniBlok2": "4.4",
+      "casovniBlok3": "4.5",
+      "casovniBlok4": "4.5",
+      "casovniBlok5": "4.5",
+      "datumDo": "2026-12-31T00:00:00Z",
+      "datumOd": "2026-01-01T00:00:00Z",
+      "datumVnosa": "2025-10-17",
+      "minimalnaMoc": "2.8",
+      "nacinDolocitve": "DISTRIBUTER",
+      "novUporabnik": false,
+      "oznakaIzracuna": "M1",
+      "prikljucnaMoc": "14.0",
+      "veljavnost": true
+    },
+    {
+      "casovniBlok1": "4.5",
+      "casovniBlok2": "5.0",
+      "casovniBlok3": "6.7",
+      "casovniBlok4": "6.7",
+      "casovniBlok5": "6.7",
+      "datumDo": "2027-12-31T00:00:00Z",
+      "datumOd": "2027-01-01T00:00:00Z",
+      "datumVnosa": "2026-10-20",
+      "minimalnaMoc": "2.8",
+      "nacinDolocitve": "DISTRIBUTER",
+      "novUporabnik": false,
+      "oznakaIzracuna": "M1",
+      "prikljucnaMoc": "14.0",
+      "veljavnost": true
+    }
+  ],
+  "gsrn": "383000000000000002",
+  "idVrstaOdjema": 2,
+  "letneObratovalneUre": 0,
+  "merilnaMesta": [
+    {
+      "identifikator": {
+        "enotniIdentifikatorMerilnegaMesta": "9-123456",
+        "gsrn": "383000000000000001"
+      },
+      "merilneTocke": [
+        {
+          "gsrn": "383000000000000002",
+          "vrsta": "OMTO"
+        }
+      ]
+    }
+  ],
+  "nacinObracuna": "DEJANSKA_PORABA",
+  "nacinOskrbe": "DOBAVITELJ",
+  "naslovnik": {
+    "naslov": "EXAMPLE STREET 1, 1000 LJUBLJANA",
+    "naziv": "JANE DOE"
+  },
+  "naziv": "JANE DOE",
+  "nazivVrstaOdjema": "Gospodinjstvo",
+  "obracunIzgub": false,
+  "obracunskaMoc": 7,
+  "obracunskaVezalnaShema": "OS.1A.1 - Navadni odjem",
+  "placnikAliProdajalec": {
+    "naslov": "EXAMPLE STREET 1, 1000 LJUBLJANA",
+    "naziv": "JANE DOE"
+  },
+  "souporabaPodatki": [],
+  "stPogodbeOUporabiSistema": "123456-1",
+  "steviloTarifMerjenja": 2,
+  "tehnicnaVezalnaShema": "PS.1A",
+  "uporabniskaSkupina": "0 - Uporabniki sistema priključeni na NN izvod nazivne napetosti 400/230 V",
+  "vrsta": "OMTO"
+}

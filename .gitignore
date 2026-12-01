@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+.venv/
+.idea/
+.DS_Store
+
+# Development Home Assistant instance: keep only the configuration file
+config/*
+!config/configuration.yaml

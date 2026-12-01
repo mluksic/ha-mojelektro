@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Run a development Home Assistant on http://localhost:8123 with this integration.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+if [[ ! -f config/.HA_VERSION ]]; then
+  hass --config "${PWD}/config" --script ensure_config
+fi
+# Put the repo root on the path so "import custom_components" finds
+# custom_components/mojelektro_energy without copying it into config/.
+export PYTHONPATH="${PWD}${PYTHONPATH:+:${PYTHONPATH}}"
+# Outside a virtualenv (e.g. in Docker) HA installs the extra packages that
+# default_config needs into Python's user site-packages. Keep that folder in
+# config/ (ignored by git) so the downloads survive container rebuilds, and
+# create it first: Python only puts it on sys.path if it exists at startup.
+export PYTHONUSERBASE="${PWD}/config/.python"
+mkdir -p "$(python3 -m site --user-site)"
+
+exec hass --config "${PWD}/config" --debug

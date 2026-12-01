@@ -1,0 +1,113 @@
+# Moj elektro Energy for Home Assistant
+
+Brings your electricity data from [Moj elektro](https://mojelektro.si), the
+portal of the Slovenian distribution network operators, into Home Assistant:
+
+- **Energy dashboard** with correct hourly consumption and export, including
+  up to a year of history on first setup.
+- **Agreed power** (dogovorjena moč) for each of the five network-tariff time
+  blocks, as valid today.
+- **Last day** consumption, export and peak 15-minute power.
+
+Everything runs locally in your Home Assistant. Your API token is sent only to
+the official Moj elektro API (`api.informatika.si`).
+
+## How it works
+
+```
+Moj elektro API ──(hourly poll)──► coordinator ──► sensors (agreed power, last day)
+   15-min readings, a day late        │
+                                      └──► hourly long-term statistics
+                                           written at the hour the energy was used
+                                           ──► Energy dashboard
+```
+
+Moj elektro publishes the previous day's 15-minute readings each morning. A
+normal sensor would record that energy at the time it was fetched, i.e. on the
+wrong day. This integration instead writes **external statistics** with the
+real timestamps, the same approach Home Assistant's built-in Opower
+integration uses.
+
+Readings marked as estimated are replaced by the operator later, so every
+update re-reads the last seven days and overwrites those hours.
+
+## Installation
+
+### HACS (recommended)
+
+1. In HACS, open the menu → **Custom repositories**, add
+   `https://github.com/mluksic/ha-mojelektro` with type **Integration**.
+2. Download **Moj elektro Energy** and restart Home Assistant.
+
+### Manual
+
+Copy `custom_components/mojelektro_energy` into the `custom_components` folder
+of your Home Assistant configuration and restart.
+
+## Configuration
+
+1. On [mojelektro.si](https://mojelektro.si) go to **My profile** and create an
+   API token with unlimited validity.
+2. Note your usage point ID (EIMM), e.g. `3-123456`, from
+   **Usage points / metering points**.
+3. In Home Assistant: **Settings → Devices & services → Add integration →
+   Moj elektro Energy**, and enter both.
+
+To add the data to the Energy dashboard: **Settings → Dashboards → Energy →
+Add consumption**, pick *Moj elektro 3-123456 energy import*. If you have
+solar, add *energy export* under return to grid.
+
+## Entities
+
+| Entity | Description |
+|---|---|
+| Agreed power block 1–5 | Agreed power for each time block, valid today (kW) |
+| Last day energy import / export | Total for the last complete day (kWh); attribute `date` |
+| Last day peak power | Highest 15-minute average power that day (kW) |
+| Data available until | End of the newest reading (diagnostic) |
+
+The energy sensors deliberately have no `state_class`, so Home Assistant does
+not build a second, wrongly-timed statistic from them. Use the external
+statistics for the Energy dashboard.
+
+## Limitations
+
+- No real-time data: the API delivers the previous day, usually by 06:00–11:00.
+  For live power, read the meter's P1 port with a separate device.
+- The API returns at most 35 days per request and 2 years of history.
+- The current time block (which block applies right now) is not calculated yet.
+
+## Development
+
+The easiest way is the dev container (VS Code + Docker):
+
+1. Open the folder in VS Code and choose **Reopen in Container**.
+2. Run `scripts/develop`, then open http://localhost:8123. This development
+   instance is separate from your real Home Assistant.
+3. Run tests with `scripts/test` (extra arguments go to pytest), format and
+   fix lint with `scripts/lint`.
+
+Without the dev container, `scripts/test` runs the tests in Docker (image
+built from `Dockerfile.dev`), so you don't need Python 3.14 installed locally.
+The same image runs a development Home Assistant:
+
+```bash
+docker build -f Dockerfile.dev -t ha-mojelektro-env .
+docker run --rm -it -p 127.0.0.1:8123:8123 -v "$PWD:/repo" ha-mojelektro-env scripts/develop
+```
+
+In PyCharm, add the `ha-mojelektro-env` image as a Docker interpreter
+(Settings → Python Interpreter → Add Interpreter → On Docker).
+
+Test fixtures in `tests/fixtures` are real API responses with personal data
+replaced and consumption values made synthetic.
+
+## Releasing
+
+1. Bump `version` in `custom_components/mojelektro_energy/manifest.json`.
+2. Commit, then publish a GitHub release with tag `v<version>`.
+3. HACS users see the update; the release workflow checks the versions match.
+
+## License
+
+MIT

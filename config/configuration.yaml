@@ -1,0 +1,7 @@
+# Home Assistant configuration for local development (scripts/develop).
+default_config:
+
+logger:
+  default: info
+  logs:
+    custom_components.mojelektro_energy: debug

@@ -1,0 +1,5 @@
+# Development: run Home Assistant with this integration (scripts/develop).
+# Keep in step with the version pytest-homeassistant-custom-component pins.
+homeassistant==2026.10.4
+colorlog
+ruff

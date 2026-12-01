@@ -1,0 +1,30 @@
+[project]
+name = "ha-mojelektro"
+version = "0.1.0"
+description = "Home Assistant integration for the Slovenian Moj elektro metering API"
+requires-python = ">=3.13"
+license = "MIT"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 88
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF", "ASYNC", "PL", "TRY"]
+ignore = [
+    "E501",    # long lines: the formatter decides
+    "PLR0913", # HA callbacks have many arguments
+    "PLR2004", # magic values are fine in tests
+    "TRY003",  # long exception messages are fine
+]
+
+[tool.ruff.lint.isort]
+force-sort-within-sections = true
+known-first-party = ["custom_components", "homeassistant"]
+combine-as-imports = true

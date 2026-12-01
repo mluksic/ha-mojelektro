@@ -1,0 +1,51 @@
+{
+  "identifikator": {
+    "enotniIdentifikatorMerilnegaMesta": "9-123456",
+    "gsrn": "383000000000000001"
+  },
+  "lastnik": {
+    "davcnaSt": "",
+    "naslov": "EXAMPLE STREET 1, 1000 LJUBLJANA",
+    "naziv": "JANE DOE"
+  },
+  "merilneTocke": [
+    {
+      "gsrn": "383000000000000002",
+      "vrsta": "OMTO"
+    }
+  ],
+  "naslov": "EXAMPLE STREET 1, 1000 LJUBLJANA",
+  "naziv": "JANE DOE",
+  "pogodbeniPodatki": {
+    "daljinskoCitanje": true,
+    "idFrekvenceOdbiranja": 1,
+    "idVrsteOmejevalcaToka": 2,
+    "jakostOmejevalcaToka": 20,
+    "mesecObracuna": 11,
+    "nazivFrekvenceOdbiranja": "MESEČNO",
+    "nazivNacinaPrikljucitve": "-",
+    "nazivNapetostnegaNivoja": "Nizka napetost",
+    "obstoj15MinutneMeritve": true,
+    "oznakaNacinaPrikljucitve": 0,
+    "oznakaNapetostnegaNivoja": "NN",
+    "prikljucnaMoc": 14,
+    "stevilkaSzP": 123456,
+    "steviloFaz": 3,
+    "vrstaOmejevalcaToka": "varovalka",
+    "vrstaPrikljucka": "Trifazni priključek"
+  },
+  "tehnicniPodatki": {
+    "datumVeljavnostiZiga": "2029-12-31",
+    "letoIzdelave": 2021,
+    "statisticnaPopulacija": "EXAMPLE_POPULATION_AM550-TD1",
+    "tipStevca": "AM550-TD1 PLC",
+    "tovarniskaStevilkaMkn": "00000000",
+    "velikostPopulacije": 1000
+  },
+  "tockaPrikljucitve": {
+    "nn": "NN EXAMPLE",
+    "rtp": "RTP EXAMPLE",
+    "sn": "SN EXAMPLE",
+    "tp": "TP EXAMPLE"
+  }
+}

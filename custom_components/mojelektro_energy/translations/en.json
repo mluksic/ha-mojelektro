@@ -1,0 +1,55 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect Moj elektro",
+        "description": "Create an API token on mojelektro.si under My profile (choose unlimited validity). The usage point ID (EIMM) is listed under Usage points / metering points.",
+        "data": {
+          "usage_point": "Usage point ID (EIMM)",
+          "api_token": "API token"
+        },
+        "data_description": {
+          "usage_point": "For example 3-123456.",
+          "api_token": "Sent only to the Moj elektro API."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Moj elektro token expired",
+        "description": "The API token for usage point {usage_point} no longer works. Create a new token on mojelektro.si and paste it here.",
+        "data": {
+          "api_token": "API token"
+        }
+      }
+    },
+    "error": {
+      "invalid_usage_point": "The usage point ID should look like 3-123456.",
+      "invalid_auth": "The API token was rejected. Check that it was copied completely and has not expired.",
+      "access_denied": "The token is valid but has no access to this usage point.",
+      "cannot_connect": "Could not reach the Moj elektro API. Try again later.",
+      "unknown": "Unexpected error. See the Home Assistant log for details."
+    },
+    "abort": {
+      "already_configured": "This usage point is already configured.",
+      "reauth_successful": "The token was updated."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "agreed_power_block": {
+        "name": "Agreed power block {block}"
+      },
+      "last_day_energy_import": {
+        "name": "Last day energy import"
+      },
+      "last_day_energy_export": {
+        "name": "Last day energy export"
+      },
+      "last_day_peak_power": {
+        "name": "Last day peak power"
+      },
+      "data_until": {
+        "name": "Data available until"
+      }
+    }
+  }
+}

@@ -1,0 +1,5 @@
+# Only the requirements files go into the build context. This also keeps the
+# dev Home Assistant data (config/.storage holds your API token) out of it.
+*
+!requirements.txt
+!requirements_test.txt

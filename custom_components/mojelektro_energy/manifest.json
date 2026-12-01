@@ -1,0 +1,13 @@
+{
+  "domain": "mojelektro_energy",
+  "name": "Moj elektro Energy",
+  "codeowners": ["@mluksic"],
+  "config_flow": true,
+  "dependencies": ["recorder"],
+  "documentation": "https://github.com/mluksic/ha-mojelektro",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/mluksic/ha-mojelektro/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}
