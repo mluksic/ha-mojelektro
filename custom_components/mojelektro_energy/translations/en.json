@@ -89,7 +89,110 @@
       },
       "current_agreed_power": {
         "name": "Current agreed power"
+      },
+      "month_peak_power_block": {
+        "name": "Peak power this month block {block}",
+        "state_attributes": {
+          "month": {
+            "name": "Month"
+          },
+          "interval_start": {
+            "name": "Interval start"
+          },
+          "agreed_power": {
+            "name": "Agreed power"
+          },
+          "overshoot_intervals": {
+            "name": "Overshoot intervals"
+          },
+          "max_overshoot": {
+            "name": "Largest overshoot"
+          }
+        }
+      },
+      "month_excess_power_block": {
+        "name": "Excess power this month block {block}",
+        "state_attributes": {
+          "month": {
+            "name": "Month"
+          },
+          "overshoot_intervals": {
+            "name": "Overshoot intervals"
+          }
+        }
+      },
+      "month_overshoots": {
+        "name": "Overshoots this month",
+        "unit_of_measurement": "intervals",
+        "state_attributes": {
+          "month": {
+            "name": "Month"
+          },
+          "blocks": {
+            "name": "Blocks"
+          }
+        }
       }
+    }
+  },
+  "services": {
+    "get_peaks": {
+      "name": "Get peaks",
+      "description": "Returns the highest 15-minute import power values in each network tariff time block (1-5) for a date range of up to 366 days. Each peak has its start time (Slovenian time), power in kW, the agreed power in force at that time and how far the power was above it. Data comes from the Moj elektro API, which is about a day behind.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Usage point",
+          "description": "The Moj elektro usage point. Can be left out when only one is set up."
+        },
+        "start_date": {
+          "name": "Start date",
+          "description": "First day of the range. Defaults to the first day of the end date's month."
+        },
+        "end_date": {
+          "name": "End date",
+          "description": "Last day of the range, included. Defaults to the latest day with complete data."
+        },
+        "block": {
+          "name": "Time block",
+          "description": "Only return this time block. Leave out for all blocks."
+        },
+        "limit": {
+          "name": "Peaks per block",
+          "description": "How many of the highest 15-minute intervals to return for each block."
+        }
+      }
+    },
+    "get_readings": {
+      "name": "Get readings",
+      "description": "Returns every 15-minute interval for up to 7 days: start time (Slovenian time), time block, average import and export power in kW, the agreed power in force and how far import power was above it. Energy in kWh is power divided by 4. Data comes from the Moj elektro API, which is about a day behind.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Usage point",
+          "description": "The Moj elektro usage point. Can be left out when only one is set up."
+        },
+        "start_date": {
+          "name": "Start date",
+          "description": "First day. Defaults to the latest day with complete data."
+        },
+        "end_date": {
+          "name": "End date",
+          "description": "Last day, included. Defaults to the start date."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "end_before_start": {
+      "message": "The end date {end_date} is before the start date {start_date}."
+    },
+    "range_too_long": {
+      "message": "The range {start_date} to {end_date} is too long. Choose at most {max_days} days."
+    },
+    "too_old": {
+      "message": "Moj elektro keeps data for 2 years. The earliest start date is {oldest}."
+    },
+    "api_error": {
+      "message": "Reading data from Moj elektro failed: {error}"
     }
   }
 }

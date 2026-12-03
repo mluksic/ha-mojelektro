@@ -29,6 +29,7 @@ from .conftest import TOKEN, USAGE_POINT_ID
 
 IMPORT_STAT = f"{DOMAIN}:9_123456_energy_import"
 EXPORT_STAT = f"{DOMAIN}:9_123456_energy_export"
+POWER_STAT = f"{DOMAIN}:9_123456_power"
 SENSOR = "sensor.moj_elektro_9_123456"
 
 
@@ -114,6 +115,80 @@ async def test_statistics_import(
     assert export_rows[-1]["sum"] == pytest.approx(3 * 0.8)
 
 
+async def test_month_sensors(
+    recorder_mock: Recorder,
+    hass: HomeAssistant,
+    mock_client: AsyncMock,
+    config_entry: MockConfigEntry,
+) -> None:
+    """Monthly peaks per block, compared with agreed power."""
+    await _setup(hass, config_entry)
+
+    # 30 Nov 18:00-18:15 (Monday, block 1) used 1.5 kWh = 6 kW, agreed 2.8 kW.
+    peak = hass.states.get(f"{SENSOR}_peak_power_this_month_block_1")
+    assert float(peak.state) == pytest.approx(6.0)
+    assert peak.attributes["month"] == "2026-11"
+    assert peak.attributes["interval_start"] == "2026-11-30T18:00:00+01:00"
+    assert peak.attributes["agreed_power"] == 2.8
+    assert peak.attributes["overshoot_intervals"] == 1
+    assert peak.attributes["max_overshoot"] == pytest.approx(3.2)
+
+    excess = hass.states.get(f"{SENSOR}_excess_power_this_month_block_1")
+    assert float(excess.state) == pytest.approx(3.2)
+    assert float(
+        hass.states.get(f"{SENSOR}_excess_power_this_month_block_2").state
+    ) == pytest.approx(0)
+    # Block 5 is not used in the high season.
+    assert hass.states.get(f"{SENSOR}_peak_power_this_month_block_5").state == "unknown"
+
+    overshoots = hass.states.get(f"{SENSOR}_overshoots_this_month")
+    assert overshoots.state == "1"
+    # The card's peak list: same shape as the get_peaks action, plus excess.
+    blocks = overshoots.attributes["blocks"]
+    assert [b["block"] for b in blocks] == [1, 2, 3, 4]
+    assert blocks[0]["intervals"] == 44
+    assert blocks[0]["overshoot_intervals"] == 1
+    assert blocks[0]["excess_power_kw"] == pytest.approx(3.2)
+    assert len(blocks[0]["peaks"]) == 5
+    assert blocks[0]["peaks"][0] == {
+        "start": "2026-11-30T18:00:00+01:00",
+        "block": 1,
+        "power_kw": 6.0,
+        "agreed_power_kw": 2.8,
+        "over_kw": 3.2,
+        "estimated": True,
+    }
+
+
+async def test_power_statistics(
+    recorder_mock: Recorder,
+    hass: HomeAssistant,
+    mock_client: AsyncMock,
+    config_entry: MockConfigEntry,
+) -> None:
+    """Hourly mean/min/max power is stored for graphing peaks."""
+    await _setup(hass, config_entry)
+
+    rows = await get_instance(hass).async_add_executor_job(
+        statistics_during_period,
+        hass,
+        datetime(2026, 1, 1, tzinfo=UTC),
+        None,
+        {POWER_STAT},
+        "hour",
+        None,
+        {"mean", "min", "max"},
+    )
+    rows = rows[POWER_STAT]
+    assert len(rows) == 72
+    peak = max(rows, key=lambda r: r["max"])
+    # 30 Nov 18:00 local = 17:00 UTC: intervals 0.8, 1.2, 1.6 and the 6 kW peak.
+    assert peak["start"] == datetime(2026, 11, 30, 17, tzinfo=UTC).timestamp()
+    assert peak["max"] == pytest.approx(6.0)
+    assert peak["min"] == pytest.approx(0.8)
+    assert peak["mean"] == pytest.approx(2.4)
+
+
 async def test_statistics_reimport_is_idempotent(
     recorder_mock: Recorder,
     hass: HomeAssistant,
@@ -125,8 +200,9 @@ async def test_statistics_reimport_is_idempotent(
     await config_entry.runtime_data.async_refresh()
     await async_wait_recording_done(hass)
 
-    # The second update only re-reads the last week.
-    assert mock_client.get_readings.call_args.args[1] == date(2026, 11, 24)
+    # The second update fetches the month for the monthly peaks, but only
+    # rewrites statistics for the last week.
+    assert mock_client.get_readings.call_args.args[1] == date(2026, 11, 1)
     rows = await _hourly(hass, IMPORT_STAT)
     assert len(rows) == 72
     assert rows[-1]["sum"] == pytest.approx(73.4)

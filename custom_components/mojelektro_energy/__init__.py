@@ -17,6 +17,7 @@ from .api import MojElektroClient
 from .card import async_register_card
 from .const import DOMAIN
 from .coordinator import MojElektroConfigEntry, MojElektroCoordinator
+from .services import async_setup_services
 from .websocket import async_register_commands
 
 PLATFORMS: list[Platform] = [Platform.SENSOR]
@@ -28,9 +29,10 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Set up things shared by all entries, once per HA start.
 
-    async_setup_entry runs once per usage point, so the dashboard card is
-    registered here instead.
+    async_setup_entry runs once per usage point, so the actions and the
+    dashboard card are registered here instead.
     """
+    async_setup_services(hass)
     async_register_commands(hass)
     await async_register_card(hass)
     return True

@@ -1,0 +1,10 @@
+{
+  "services": {
+    "get_peaks": {
+      "service": "mdi:chart-bell-curve-cumulative"
+    },
+    "get_readings": {
+      "service": "mdi:table-clock"
+    }
+  }
+}

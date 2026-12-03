@@ -17,7 +17,7 @@ from homeassistant.loader import async_get_integration
 
 from ..const import DOMAIN
 
-CARD_FILE = "mojelektro-time-block-card.js"
+CARD_FILE = "mojelektro-cards.js"
 URL_BASE = f"/{DOMAIN}"
 
 

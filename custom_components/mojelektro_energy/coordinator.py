@@ -13,7 +13,7 @@ Two kinds of output come out of each update:
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta, tzinfo
+from datetime import date, datetime, timedelta, tzinfo
 from decimal import Decimal
 
 from homeassistant.components.recorder import get_instance
@@ -28,12 +28,12 @@ from homeassistant.components.recorder.statistics import (
     statistics_during_period,
 )
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import UnitOfEnergy
+from homeassistant.const import UnitOfEnergy, UnitOfPower
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util, slugify
-from homeassistant.util.unit_conversion import EnergyConverter
+from homeassistant.util.unit_conversion import EnergyConverter, PowerConverter
 
 from .api import (
     MAX_HISTORY_DAYS,
@@ -57,7 +57,15 @@ from .const import (
     STATIC_DATA_MAX_AGE,
     UPDATE_INTERVAL,
 )
-from .energy import DailySummary, hourly_totals, last_complete_day, summarize_day
+from .energy import (
+    DailySummary,
+    MonthSummary,
+    hourly_power,
+    hourly_totals,
+    last_complete_day,
+    summarize_day,
+    summarize_month,
+)
 
 type MojElektroConfigEntry = ConfigEntry[MojElektroCoordinator]
 
@@ -66,6 +74,8 @@ STATISTICS: dict[ReadingType, tuple[str, str]] = {
     ReadingType.ENERGY_IMPORT: ("energy_import", "energy import"),
     ReadingType.ENERGY_EXPORT: ("energy_export", "energy export"),
 }
+# Hourly mean/min/max of the 15-minute import power, for graphing peaks.
+POWER_STATISTIC = ("power", "power")
 
 # How far back to look for the running sum before the first re-imported hour.
 SUM_LOOKBACK = timedelta(days=60)
@@ -88,6 +98,7 @@ class MojElektroData:
     metering_point: MeteringPoint | None
     agreed_power: AgreedPower | None
     last_day: DailySummary | None
+    month: MonthSummary | None  # the month of last_day
     data_until: datetime | None
 
 
@@ -141,7 +152,7 @@ class MojElektroCoordinator(DataUpdateCoordinator[MojElektroData]):
         """Fetch new data. Errors here mark the entities unavailable."""
         try:
             await self._async_refresh_static_data()
-            readings = await self._async_fetch_readings()
+            readings, statistics_from = await self._async_fetch_readings()
         except (MojElektroAuthError, MojElektroAccessDeniedError) as err:
             # Starts the reauth flow: the user gets a notification asking
             # for a new token, and polling stops until they provide one.
@@ -149,13 +160,20 @@ class MojElektroCoordinator(DataUpdateCoordinator[MojElektroData]):
         except MojElektroError as err:
             raise UpdateFailed(str(err)) from err
 
-        await self._async_import_statistics(readings)
+        await self._async_import_statistics(readings, statistics_from)
 
         assert self._usage_point is not None
         imports = readings.get(ReadingType.ENERGY_IMPORT, [])
         exports = readings.get(ReadingType.ENERGY_EXPORT, [])
         day = last_complete_day(imports, self._tz)
         today = dt_util.now(self._tz).date()
+        month = (
+            summarize_month(
+                day, imports, self._metering_point.agreed_power_for, self._tz
+            )
+            if day and self._metering_point
+            else None
+        )
         return MojElektroData(
             usage_point=self._usage_point,
             metering_point=self._metering_point,
@@ -165,6 +183,7 @@ class MojElektroCoordinator(DataUpdateCoordinator[MojElektroData]):
                 else None
             ),
             last_day=summarize_day(day, imports, exports, self._tz) if day else None,
+            month=month,
             data_until=imports[-1].end if imports else None,
         )
 
@@ -183,10 +202,19 @@ class MojElektroCoordinator(DataUpdateCoordinator[MojElektroData]):
         )
         self._static_fetched_at = now
 
-    async def _async_fetch_readings(self) -> dict[ReadingType, list[IntervalReading]]:
-        """Fetch readings from where the statistics end, minus a re-read window."""
+    async def _async_fetch_readings(
+        self,
+    ) -> tuple[dict[ReadingType, list[IntervalReading]], datetime]:
+        """Fetch readings for the statistics and the month-to-date summary.
+
+        Statistics only need the re-read window (or the history after a gap
+        or on first setup). The monthly peaks need the whole current month,
+        so the request starts at whichever is earlier. Returns the readings
+        and the moment from which statistics should be written.
+        """
         today = dt_util.now(self._tz).date()
         start = today - timedelta(days=REFETCH_DAYS)
+        data_month: date | None = None
 
         for key, _ in STATISTICS.values():
             last_start = await self._async_last_statistic_start(
@@ -195,15 +223,25 @@ class MojElektroCoordinator(DataUpdateCoordinator[MojElektroData]):
             if last_start is None:
                 # Nothing imported yet: backfill history.
                 start = today - timedelta(days=INITIAL_BACKFILL_DAYS)
+                data_month = None
                 break
             # If HA was off for a while, continue from where we stopped.
-            start = min(start, last_start.astimezone(self._tz).date())
+            last_day = last_start.astimezone(self._tz).date()
+            start = min(start, last_day)
+            data_month = last_day.replace(day=1)
 
-        start = max(start, today - timedelta(days=MAX_HISTORY_DAYS - 1))
-        LOGGER.debug("Fetching readings from %s to %s", start, today)
-        return await self.client.get_readings(
-            self.usage_point_id, start, today, STATISTICS
+        oldest = today - timedelta(days=MAX_HISTORY_DAYS - 1)
+        start = max(start, oldest)
+        # New data can only extend the month of the newest statistic (or a
+        # later one), so fetching from its first day covers the summary.
+        fetch_from = max(min(start, data_month), oldest) if data_month else start
+
+        LOGGER.debug("Fetching readings from %s to %s", fetch_from, today)
+        readings = await self.client.get_readings(
+            self.usage_point_id, fetch_from, today, STATISTICS
         )
+        statistics_from = datetime(start.year, start.month, start.day, tzinfo=self._tz)
+        return readings, statistics_from
 
     async def _async_last_statistic_start(self, stat_id: str) -> datetime | None:
         """Return the start of the newest hour stored for a statistic."""
@@ -234,7 +272,9 @@ class MojElektroCoordinator(DataUpdateCoordinator[MojElektroData]):
         return float(records[-1]["sum"])
 
     async def _async_import_statistics(
-        self, readings: dict[ReadingType, list[IntervalReading]]
+        self,
+        readings: dict[ReadingType, list[IntervalReading]],
+        statistics_from: datetime,
     ) -> None:
         """Write hourly energy statistics, overwriting the re-read window.
 
@@ -244,8 +284,12 @@ class MojElektroCoordinator(DataUpdateCoordinator[MojElektroData]):
         value up and add our hourly totals on top. Writing the same hour again
         replaces the old row, so repeating an import is safe (idempotent).
         """
+        recent = {
+            reading_type: [r for r in values if r.start >= statistics_from]
+            for reading_type, values in readings.items()
+        }
         for reading_type, (key, label) in STATISTICS.items():
-            hours = hourly_totals(readings.get(reading_type, []))
+            hours = hourly_totals(recent.get(reading_type, []))
             if not hours:
                 continue
             stat_id = statistic_id(self.usage_point_id, key)
@@ -279,3 +323,37 @@ class MojElektroCoordinator(DataUpdateCoordinator[MojElektroData]):
                 hours[-1][0],
             )
             async_add_external_statistics(self.hass, metadata, statistics)
+
+        self._import_power_statistics(recent.get(ReadingType.ENERGY_IMPORT, []))
+
+    @callback
+    def _import_power_statistics(self, readings: list[IntervalReading]) -> None:
+        """Write hourly mean/min/max import power.
+
+        Unlike energy, power is not summed: each hour stores its own mean,
+        min and max, so there is no running total to continue. A statistics
+        graph card can then show the max line, i.e. the 15-minute peaks.
+        """
+        hours = hourly_power(readings)
+        if not hours:
+            return
+        key, label = POWER_STATISTIC
+        metadata = StatisticMetaData(
+            mean_type=StatisticMeanType.ARITHMETIC,
+            has_sum=False,
+            name=f"Moj elektro {self.usage_point_id} {label}",
+            source=DOMAIN,
+            statistic_id=statistic_id(self.usage_point_id, key),
+            unit_class=PowerConverter.UNIT_CLASS,
+            unit_of_measurement=UnitOfPower.KILO_WATT,
+        )
+        async_add_external_statistics(
+            self.hass,
+            metadata,
+            [
+                StatisticData(
+                    start=hour, mean=float(mean), min=float(low), max=float(high)
+                )
+                for hour, mean, low, high in hours
+            ],
+        )

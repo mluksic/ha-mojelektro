@@ -13,6 +13,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
+from decimal import Decimal
 from typing import Any
 
 from homeassistant.components.sensor import (
@@ -32,6 +33,7 @@ from homeassistant.util import dt as dt_util
 from .api import NUM_TIME_BLOCKS
 from .const import DOMAIN
 from .coordinator import MojElektroConfigEntry, MojElektroCoordinator, MojElektroData
+from .energy import BlockMonthStats, interval_as_dict, kw
 from .tariff import BlockState, block_state, day_periods, periods_as_dicts
 
 # Entities only read coordinator data, they never call the API themselves.
@@ -42,7 +44,7 @@ PARALLEL_UPDATES = 0
 class MojElektroSensorDescription(SensorEntityDescription):
     """Describes a sensor and how to read its value from the snapshot."""
 
-    value_fn: Callable[[MojElektroData], float | datetime | None]
+    value_fn: Callable[[MojElektroData], StateType | datetime]
     attributes_fn: Callable[[MojElektroData], dict[str, Any] | None] = lambda _: None
 
 
@@ -61,6 +63,92 @@ def _agreed_power(block: int) -> MojElektroSensorDescription:
         suggested_display_precision=1,
         value_fn=value,
     )
+
+
+def _month_stats(data: MojElektroData, block: int) -> BlockMonthStats | None:
+    return data.month.blocks.get(block) if data.month else None
+
+
+def _optional_float(value: Decimal | None) -> float | None:
+    return float(value) if value is not None else None
+
+
+def _month_peak(block: int) -> MojElektroSensorDescription:
+    def value(data: MojElektroData) -> float | None:
+        stats = _month_stats(data, block)
+        return float(stats.peak_power_kw) if stats else None
+
+    def attributes(data: MojElektroData) -> dict[str, Any] | None:
+        if (stats := _month_stats(data, block)) is None or data.month is None:
+            return None
+        return {
+            "month": data.month.month.strftime("%Y-%m"),
+            "interval_start": stats.peak_power_at.isoformat(),
+            "agreed_power": _optional_float(stats.agreed_power_kw),
+            "overshoot_intervals": stats.overshoot_intervals,
+            "max_overshoot": float(stats.max_overshoot_kw),
+        }
+
+    return MojElektroSensorDescription(
+        key=f"month_peak_power_block_{block}",
+        translation_key="month_peak_power_block",
+        translation_placeholders={"block": str(block)},
+        device_class=SensorDeviceClass.POWER,
+        native_unit_of_measurement=UnitOfPower.KILO_WATT,
+        suggested_display_precision=2,
+        value_fn=value,
+        attributes_fn=attributes,
+    )
+
+
+def _month_excess(block: int) -> MojElektroSensorDescription:
+    def value(data: MojElektroData) -> float | None:
+        stats = _month_stats(data, block)
+        return float(stats.excess_power_kw) if stats else None
+
+    def attributes(data: MojElektroData) -> dict[str, Any] | None:
+        if (stats := _month_stats(data, block)) is None or data.month is None:
+            return None
+        return {
+            "month": data.month.month.strftime("%Y-%m"),
+            "overshoot_intervals": stats.overshoot_intervals,
+        }
+
+    return MojElektroSensorDescription(
+        key=f"month_excess_power_block_{block}",
+        translation_key="month_excess_power_block",
+        translation_placeholders={"block": str(block)},
+        device_class=SensorDeviceClass.POWER,
+        native_unit_of_measurement=UnitOfPower.KILO_WATT,
+        suggested_display_precision=2,
+        value_fn=value,
+        attributes_fn=attributes,
+    )
+
+
+def _month_overview(data: MojElektroData) -> dict[str, Any] | None:
+    """The month per block, with its highest peaks, for the dashboard card.
+
+    "blocks" has the same shape as the get_peaks action's response, plus the
+    excess power, so the card shows this month and older ones the same way.
+    """
+    if (month := data.month) is None:
+        return None
+    return {
+        "month": month.month.strftime("%Y-%m"),
+        "blocks": [
+            {
+                "block": block,
+                "intervals": stats.intervals,
+                "overshoot_intervals": stats.overshoot_intervals,
+                "excess_power_kw": kw(stats.excess_power_kw),
+                "peaks": [
+                    interval_as_dict(peak, month.time_zone) for peak in stats.top_peaks
+                ],
+            }
+            for block, stats in sorted(month.blocks.items())
+        ],
+    }
 
 
 def _day_attributes(data: MojElektroData) -> dict[str, Any] | None:
@@ -113,6 +201,14 @@ SENSORS: tuple[MojElektroSensorDescription, ...] = (
             else None
         ),
         attributes_fn=_peak_attributes,
+    ),
+    *(_month_peak(block) for block in range(1, NUM_TIME_BLOCKS + 1)),
+    *(_month_excess(block) for block in range(1, NUM_TIME_BLOCKS + 1)),
+    MojElektroSensorDescription(
+        key="month_overshoots",
+        translation_key="month_overshoots",
+        value_fn=lambda d: d.month.overshoot_intervals if d.month else None,
+        attributes_fn=_month_overview,
     ),
     MojElektroSensorDescription(
         key="data_until",
@@ -259,9 +355,11 @@ class MojElektroSensor(MojElektroEntity):
     """A sensor whose value comes from the coordinator snapshot."""
 
     entity_description: MojElektroSensorDescription
+    # The month's peak list is for the card; keep it out of the state history.
+    _unrecorded_attributes = frozenset({"blocks"})
 
     @property
-    def native_value(self) -> float | datetime | None:
+    def native_value(self) -> StateType | datetime:
         """Return the sensor value."""
         return self.entity_description.value_fn(self.coordinator.data)
 

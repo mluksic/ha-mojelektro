@@ -89,7 +89,110 @@
       },
       "current_agreed_power": {
         "name": "Trenutna dogovorjena moč"
+      },
+      "month_peak_power_block": {
+        "name": "Največja moč v mesecu blok {block}",
+        "state_attributes": {
+          "month": {
+            "name": "Mesec"
+          },
+          "interval_start": {
+            "name": "Začetek intervala"
+          },
+          "agreed_power": {
+            "name": "Dogovorjena moč"
+          },
+          "overshoot_intervals": {
+            "name": "Število prekoračitev"
+          },
+          "max_overshoot": {
+            "name": "Največja prekoračitev"
+          }
+        }
+      },
+      "month_excess_power_block": {
+        "name": "Presežna moč v mesecu blok {block}",
+        "state_attributes": {
+          "month": {
+            "name": "Mesec"
+          },
+          "overshoot_intervals": {
+            "name": "Število prekoračitev"
+          }
+        }
+      },
+      "month_overshoots": {
+        "name": "Prekoračitve v mesecu",
+        "unit_of_measurement": "intervalov",
+        "state_attributes": {
+          "month": {
+            "name": "Mesec"
+          },
+          "blocks": {
+            "name": "Bloki"
+          }
+        }
       }
+    }
+  },
+  "services": {
+    "get_peaks": {
+      "name": "Pridobi konice",
+      "description": "Vrne najvišje 15-minutne moči odjema v vsakem časovnem bloku omrežnine (1–5) za obdobje do 366 dni. Za vsako konico vrne začetek intervala (slovenski čas), moč v kW, dogovorjeno moč, ki je takrat veljala, in za koliko jo je moč presegla. Podatki so iz Moj elektro API, ki zamuja približno en dan.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Merilno mesto",
+          "description": "Merilno mesto Moj elektro. Lahko ga izpustite, če je nastavljeno samo eno."
+        },
+        "start_date": {
+          "name": "Začetni datum",
+          "description": "Prvi dan obdobja. Privzeto prvi dan meseca končnega datuma."
+        },
+        "end_date": {
+          "name": "Končni datum",
+          "description": "Zadnji dan obdobja, vključno. Privzeto zadnji dan s popolnimi podatki."
+        },
+        "block": {
+          "name": "Časovni blok",
+          "description": "Vrne samo ta časovni blok. Izpustite za vse bloke."
+        },
+        "limit": {
+          "name": "Konic na blok",
+          "description": "Koliko najvišjih 15-minutnih intervalov vrne za vsak blok."
+        }
+      }
+    },
+    "get_readings": {
+      "name": "Pridobi meritve",
+      "description": "Vrne vse 15-minutne intervale za največ 7 dni: začetek (slovenski čas), časovni blok, povprečno moč odjema in oddaje v kW, veljavno dogovorjeno moč in za koliko jo je odjem presegel. Energija v kWh je moč, deljena s 4. Podatki so iz Moj elektro API, ki zamuja približno en dan.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Merilno mesto",
+          "description": "Merilno mesto Moj elektro. Lahko ga izpustite, če je nastavljeno samo eno."
+        },
+        "start_date": {
+          "name": "Začetni datum",
+          "description": "Prvi dan. Privzeto zadnji dan s popolnimi podatki."
+        },
+        "end_date": {
+          "name": "Končni datum",
+          "description": "Zadnji dan, vključno. Privzeto enak začetnemu datumu."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "end_before_start": {
+      "message": "Končni datum {end_date} je pred začetnim datumom {start_date}."
+    },
+    "range_too_long": {
+      "message": "Obdobje od {start_date} do {end_date} je predolgo. Izberite največ {max_days} dni."
+    },
+    "too_old": {
+      "message": "Moj elektro hrani podatke 2 leti. Najzgodnejši začetni datum je {oldest}."
+    },
+    "api_error": {
+      "message": "Branje podatkov iz Moj elektro ni uspelo: {error}"
     }
   }
 }

@@ -1,0 +1,44 @@
+# Field definitions for the actions; names and descriptions are in translations/.
+get_peaks:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: mojelektro_energy
+    start_date:
+      example: "2026-11-01"
+      selector:
+        date:
+    end_date:
+      example: "2026-11-30"
+      selector:
+        date:
+    block:
+      example: 1
+      selector:
+        number:
+          min: 1
+          max: 5
+          mode: box
+    limit:
+      default: 5
+      selector:
+        number:
+          min: 1
+          max: 50
+          mode: box
+
+get_readings:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: mojelektro_energy
+    start_date:
+      example: "2026-11-30"
+      selector:
+        date:
+    end_date:
+      example: "2026-11-30"
+      selector:
+        date:
