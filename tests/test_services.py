@@ -187,10 +187,11 @@ async def test_api_error(hass: HomeAssistant, mock_client: AsyncMock) -> None:
     assert err.value.translation_key == "api_error"
 
 
-async def test_script_from_readme(hass: HomeAssistant) -> None:
-    """The README's script example passes the peaks back to its caller."""
-    readme = (Path(__file__).parents[1] / "README.md").read_text(encoding="utf-8")
-    example = readme.split("```yaml\nmoj_elektro_peaks:", 1)[1].split("```", 1)[0]
+async def test_script_from_docs(hass: HomeAssistant) -> None:
+    """The documented script example passes the peaks back to its caller."""
+    docs = Path(__file__).parents[1] / "docs" / "actions.md"
+    text = docs.read_text(encoding="utf-8")
+    example = text.split("```yaml\nmoj_elektro_peaks:", 1)[1].split("```", 1)[0]
     config = yaml.safe_load("moj_elektro_peaks:" + example)
 
     assert await async_setup_component(hass, "script", {"script": config})

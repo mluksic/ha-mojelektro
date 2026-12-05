@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Regenerate the README screenshots (docs/images/cards-*.png) from the real
+# card code with the demo data in docs/screenshots/demo.html. Runs a headless
+# browser in Docker, so nothing needs installing locally.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+mkdir -p docs/images
+
+PLAYWRIGHT=1.49.1
+exec docker run --rm \
+  -v "${PWD}:/repo:ro" \
+  -v "${PWD}/docs/images:/out" \
+  "mcr.microsoft.com/playwright:v${PLAYWRIGHT}-noble" \
+  sh -c "cd /tmp && npm install --silent --no-save playwright@${PLAYWRIGHT} >/dev/null \
+    && cp /repo/docs/screenshots/shoot.mjs . && node shoot.mjs"

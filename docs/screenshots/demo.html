@@ -1,0 +1,157 @@
+<!doctype html>
+<!--
+  Demo page for the README screenshots: the real card code with made-up data
+  (usage point 3-123456, not anyone's real consumption). scripts/screenshots
+  opens it in a headless browser, in light and dark mode.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Moj elektro cards demo</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap">
+<style>
+  /* Home Assistant's default theme colors. */
+  :root {
+    --primary-text-color: #212121;
+    --secondary-text-color: #727272;
+    --primary-color: #03a9f4;
+    --card-background-color: #ffffff;
+    --primary-background-color: #fafafa;
+    --secondary-background-color: #eeeeee;
+    --divider-color: rgba(0, 0, 0, 0.12);
+    --error-color: #db4437;
+    --warning-color: #ffa600;
+    --success-color: #43a047;
+    --disabled-color: #bdbdbd;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --primary-text-color: #e1e1e1;
+      --secondary-text-color: #9b9b9b;
+      --card-background-color: #1c1c1c;
+      --primary-background-color: #111111;
+      --secondary-background-color: #2b2b2b;
+      --divider-color: rgba(225, 225, 225, 0.12);
+    }
+  }
+  body {
+    margin: 0;
+    background: var(--primary-background-color);
+    color: var(--primary-text-color);
+    font-family: Roboto, Noto, sans-serif;
+    font-size: 14px;
+    -webkit-font-smoothing: antialiased;
+  }
+  #shot { display: grid; grid-template-columns: 400px 400px; gap: 16px; padding: 24px;
+          align-items: start; width: max-content; }
+</style>
+</head>
+<body>
+<div id="shot"></div>
+
+<script>
+  // A minimal stand-in for Home Assistant's <ha-card>.
+  customElements.define(
+    "ha-card",
+    class extends HTMLElement {
+      constructor() {
+        super();
+        this.attachShadow({ mode: "open" }).innerHTML = `<style>:host { display: block;
+          background: var(--card-background-color); border: 1px solid var(--divider-color);
+          border-radius: 12px; color: var(--primary-text-color); }</style><slot></slot>`;
+      }
+    },
+  );
+</script>
+<script src="../../custom_components/mojelektro_energy/card/mojelektro-cards.js"></script>
+<script>
+  // The page clock is set to Tuesday 1 December 2026, 18:20 (block 1).
+  const AGREED = { 1: 3.5, 2: 4.0, 3: 4.0, 4: 4.0, 5: 4.0 };
+  const WORKDAY = [
+    { start: "00:00", end: "06:00", block: 3 }, { start: "06:00", end: "07:00", block: 2 },
+    { start: "07:00", end: "14:00", block: 1 }, { start: "14:00", end: "16:00", block: 2 },
+    { start: "16:00", end: "20:00", block: 1 }, { start: "20:00", end: "22:00", block: 2 },
+    { start: "22:00", end: "00:00", block: 3 },
+  ];
+  const WEEKEND = WORKDAY.map((p) => ({ ...p, block: p.block + 1 }));
+  const WEEK = ["2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06"].map(
+    (date, i) => ({ date, season: "high", day_type: i < 5 ? "workday" : "work_free", periods: i < 5 ? WORKDAY : WEEKEND }),
+  );
+
+  const interval = (start, block, kw) => ({
+    start, block, power_kw: kw, agreed_power_kw: AGREED[block],
+    over_kw: Math.max(0, +(kw - AGREED[block]).toFixed(3)), estimated: false,
+  });
+  const NOVEMBER = [
+    { block: 1, intervals: 924, overshoot_intervals: 4, excess_power_kw: 1.32, peaks: [
+      interval("2026-11-17T18:15:00+01:00", 1, 4.62), interval("2026-11-12T07:30:00+01:00", 1, 4.05),
+      interval("2026-11-17T18:30:00+01:00", 1, 3.9) ] },
+    { block: 2, intervals: 816, overshoot_intervals: 0, excess_power_kw: 0, peaks: [
+      interval("2026-11-21T12:45:00+01:00", 2, 3.62), interval("2026-11-08T11:30:00+01:00", 2, 3.3) ] },
+    { block: 3, intervals: 852, overshoot_intervals: 0, excess_power_kw: 0, peaks: [
+      interval("2026-11-28T15:00:00+01:00", 3, 2.94), interval("2026-11-02T22:15:00+01:00", 3, 2.41) ] },
+    { block: 4, intervals: 288, overshoot_intervals: 0, excess_power_kw: 0, peaks: [
+      interval("2026-11-22T23:00:00+01:00", 4, 2.1), interval("2026-11-29T22:45:00+01:00", 4, 1.84) ] },
+  ];
+
+  // Tuesday 17 November: a quiet night, breakfast, lunch, cooking at 18:15
+  // and the dishwasher after 22:00.
+  const BUSY = { "06:45": 1.9, "07:00": 2.4, "07:15": 1.6, "12:00": 1.4, "12:15": 1.9, "12:30": 1.2,
+    "17:30": 1.8, "17:45": 2.6, "18:00": 3.1, "18:15": 4.62, "18:30": 3.9, "18:45": 2.7, "19:00": 1.9,
+    "22:15": 2.1, "22:30": 2.2, "22:45": 2.2, "23:00": 2.0, "23:15": 1.1 };
+  const workdayBlock = (hour) => WORKDAY.find((p) => hour >= parseInt(p.start) && (p.end === "00:00" || hour < parseInt(p.end))).block;
+  const DAY = Array.from({ length: 96 }, (_, i) => {
+    const time = `${String(Math.floor(i / 4)).padStart(2, "0")}:${String((i % 4) * 15).padStart(2, "0")}`;
+    const base = 0.32 + 0.12 * Math.abs(Math.sin(i * 1.7)) + (i >= 28 && i < 88 ? 0.25 : 0);
+    return { ...interval(`2026-11-17T${time}:00+01:00`, workdayBlock(Math.floor(i / 4)), BUSY[time] ?? +base.toFixed(2)), export_power_kw: 0 };
+  });
+
+  const DEVICE = "demo";
+  const entity = (id, key) => [id, { entity_id: id, device_id: DEVICE, platform: "mojelektro_energy", translation_key: key }];
+  const state = (id, value, attributes = {}) => ({ entity_id: id, state: value, attributes, last_updated: "1" });
+  const S = "sensor.moj_elektro_3_123456";
+  const LABELS = { high: "High season", low: "Low season", workday: "Working day", work_free: "Weekend or holiday" };
+
+  const hass = {
+    language: "en", locale: { language: "en-GB" },
+    entities: Object.fromEntries([
+      entity(`${S}_current_time_block`, "time_block"),
+      entity(`${S}_next_time_block_change`, "next_time_block_change"),
+      entity(`${S}_current_agreed_power`, "current_agreed_power"),
+      entity(`${S}_overshoots_this_month`, "month_overshoots"),
+      entity(`${S}_data_available_until`, "data_until"),
+    ]),
+    devices: { [DEVICE]: { id: DEVICE, config_entries: ["demo"] } },
+    states: {
+      [`${S}_current_time_block`]: state(`${S}_current_time_block`, "1", { season: "high", day_type: "workday", schedule_today: WORKDAY }),
+      [`${S}_next_time_block_change`]: state(`${S}_next_time_block_change`, "2026-12-01T19:00:00+00:00", { next_block: 2 }),
+      [`${S}_current_agreed_power`]: state(`${S}_current_agreed_power`, "3.5", { agreed_power_by_block: AGREED }),
+      [`${S}_overshoots_this_month`]: state(`${S}_overshoots_this_month`, "4", { month: "2026-11", blocks: NOVEMBER }),
+      [`${S}_data_available_until`]: state(`${S}_data_available_until`, "2026-11-30T23:00:00+00:00"),
+      "sensor.p1_meter_power": state("sensor.p1_meter_power", "2350", { unit_of_measurement: "W", device_class: "power" }),
+    },
+    formatEntityAttributeValue: (_state, _attr, value) => LABELS[value] ?? value,
+    callWS: async (msg) => {
+      if (msg.type === "mojelektro_energy/schedule") return { days: WEEK };
+      if (msg.service === "get_readings") return { context: {}, response: { readings: DAY } };
+      return { context: {}, response: { blocks: [] } };
+    },
+  };
+
+  const shot = document.getElementById("shot");
+  const blocks = document.createElement("mojelektro-time-block-card");
+  blocks.setConfig({ entity: `${S}_current_time_block`, power_entity: "sensor.p1_meter_power" });
+  const peaks = document.createElement("mojelektro-peaks-card");
+  peaks.setConfig({ entity: `${S}_overshoots_this_month`, peaks: 2 });
+  shot.append(blocks, peaks);
+  blocks.hass = hass;
+  peaks.hass = hass;
+
+  // Open the day of the highest peak, then tell the screenshot script.
+  setTimeout(() => {
+    peaks.shadowRoot.querySelector(".peak").click();
+    setTimeout(() => (window.demoReady = true), 200);
+  }, 200);
+</script>
+</body>
+</html>
